@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shivaay Dhondiyal | Writing on speech and LLM evaluation</title>
+<meta name="description" content="Write-ups of open source benchmarks for speech recognition, voice agents and RAG, by Shivaay Dhondiyal.">
+<link rel="canonical" href="https://shivaay790.github.io/writing/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Shivaay Dhondiyal | Writing on speech and LLM evaluation">
+<meta property="og:description" content="Write-ups of open source benchmarks for speech recognition, voice agents and RAG.">
+<meta property="og:url" content="https://shivaay790.github.io/writing/">
+<meta property="og:site_name" content="Shivaay Dhondiyal">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header>
+<h1>Shivaay Dhondiyal</h1>
+<p class="intro">I build open source evaluation tooling for speech and LLM systems, and I write up what the measurements say. Previously STT and TTS voice agent workflows and call analytics at 1M+ calls a month, and first author on FlowFake, ICML 2026 ML for Audio workshop. Every piece below has a reproducible harness behind it, and every number comes from a run you can repeat on a laptop for $0.00.</p>
+</header>
+
+<main>
+
+<a class="card" href="clinical-entity-asr-eval/">
+  <span class="card-tag">Benchmark, healthcare ASR</span>
+  <h2>Word error rate is the wrong number for a healthcare voice agent</h2>
+  <p>The same 32 transcripts scored 12.3% word error rate and 87.5% call success. Drug names, the most safety critical field, were the worst performing one at 75%.</p>
+</a>
+
+<a class="card" href="far-field-asr-eval/">
+  <span class="card-tag">Benchmark, room acoustics</span>
+  <h2>Two rooms with the same DRR gave 5% and 81% word error rate</h2>
+  <p>Reverberation time separates environments that direct to reverberant ratio calls identical. Amplification fixes neither, and babble is 2.5 times worse than engine noise at matched SNR.</p>
+</a>
+
+<a class="card" href="longform-drift-eval/">
+  <span class="card-tag">Benchmark, null result</span>
+  <h2>I expected long calls to decode worse. On clean audio they don't.</h2>
+  <p>Recall stays flat out to twelve minutes, even with three second pauses. Also how a control arm caught a metric that was measuring my corpus instead of my model.</p>
+</a>
+
+<a class="card" href="voice-agent-preflight/">
+  <span class="card-tag">Tool, deployment</span>
+  <h2>A five minute desk check before you ship a voice agent</h2>
+  <p>A profile written in terms an implementer already knows, checked against thresholds that each trace back to a measured benchmark rather than a vendor claim.</p>
+</a>
+
+</main>
+
+<footer>
+<p>Nine evaluation tools for ASR, TTS, voice agents and RAG are public on <a href="https://github.com/shivaay790">GitHub</a>, each a pip installable Python CLI with a pytest suite.</p>
+<p><a href="https://github.com/shivaay790">GitHub</a>, <a href="https://www.linkedin.com/in/shivaay-dhondiyal/">LinkedIn</a>, <a href="https://shivaaydhondiyal.online/">shivaaydhondiyal.online</a></p>
+</footer>
+
+</div>
+</body>
+</html>

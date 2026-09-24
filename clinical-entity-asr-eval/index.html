@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word error rate is the wrong number for a healthcare voice agent | Shivaay Dhondiyal</title>
+<meta name="description" content="The same 32 transcripts scored 12.3% word error rate and 87.5% call success. Those two numbers describe one system and lead to opposite decisions.">
+<link rel="canonical" href="https://shivaay790.github.io/writing/clinical-entity-asr-eval/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Word error rate is the wrong number for a healthcare voice agent">
+<meta property="og:description" content="The same 32 transcripts scored 12.3% word error rate and 87.5% call success. Those two numbers lead to opposite decisions.">
+<meta property="og:url" content="https://shivaay790.github.io/writing/clinical-entity-asr-eval/">
+<meta property="og:site_name" content="Shivaay Dhondiyal">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav><a href="../">Shivaay Dhondiyal</a></nav>
+
+<article>
+
+<h1>Word error rate is the wrong number for a healthcare voice agent</h1>
+
+<p class="dek">The same 32 transcripts scored 12.3% word error rate and 87.5% call success. Those two numbers describe one system and they lead to opposite decisions.</p>
+
+<p class="meta">Shivaay Dhondiyal, <time datetime="2026-09">September 2026</time>. Code: <a href="https://github.com/shivaay790/clinical-entity-asr-eval">clinical-entity-asr-eval</a></p>
+
+<p class="lede"><strong>A healthcare voice agent doesn't fail because word error rate went up. It fails because it got the drug name wrong.</strong></p>
+
+<p>Word error rate weights every token identically. <code>the</code> counts exactly as much as <code>metoprolol</code>, as much as a member ID, as much as a dosage. So a transcript can score well and still send the wrong prescription to a pharmacy, and your dashboard will not show it.</p>
+
+<p>So I built a benchmark that measures the spans that actually decide the outcome.</p>
+
+<h2>The result</h2>
+
+<p><code>whisper base.en</code>, 32 utterances, 60 critical spans, on a laptop, $0.00:</p>
+
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead>
+<tbody>
+<tr><td>Word error rate</td><td><strong>12.3%</strong></td></tr>
+<tr><td>Entity accuracy</td><td>93.3%</td></tr>
+<tr><td>Critical entity accuracy</td><td>87.5%</td></tr>
+<tr><td><strong>Call success rate</strong></td><td><strong>87.5%</strong> (95% CI 71.9 to 96.9)</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>A 12.3% WER reads as "acceptable, needs tuning." <strong>Call success of 87.5% means roughly one call in eight lost a value the call depended on:</strong> a drug, a dose, or a member ID. Those are the same transcripts. The two numbers describe the same system and lead to completely different decisions.</p>
+
+<p>And the breakdown says where to look:</p>
+
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Entity type</th><th scope="col">Accuracy</th><th scope="col">Found / total</th></tr></thead>
+<tbody>
+<tr><td><strong>drug</strong></td><td><strong>75.0%</strong></td><td>9 / 12</td></tr>
+<tr><td>member_id</td><td>90.0%</td><td>9 / 10</td></tr>
+<tr><td>dosage</td><td>100%</td><td>10 / 10</td></tr>
+<tr><td>date</td><td>100%</td><td>7 / 7</td></tr>
+<tr><td>clinician</td><td>100%</td><td>8 / 8</td></tr>
+<tr><td>procedure_code</td><td>100%</td><td>7 / 7</td></tr>
+<tr><td>diagnosis_code</td><td>100%</td><td>4 / 4</td></tr>
+<tr><td>phone</td><td>100%</td><td>2 / 2</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><strong>The single most safety critical field is the worst performing one.</strong> Everything structured came through cleanly: codes, dates, dosages. Drug names did not. <code>trazodone</code> came back as <code>trasadone</code>. That is not a surprise once you look, because drug names are long, rare, morphologically odd and thinly represented in general training data. It is also precisely the field where being wrong is worst.</p>
+
+<h2>What it measures</h2>
+
+<ul>
+<li><strong>Entity accuracy.</strong> Did each critical span survive, per type, independent of position.</li>
+<li><strong>Call success rate.</strong> The fraction of utterances where <em>every</em> critical span survived. This is the number to put in front of a founder: what share of these calls would have gone through without a human catching something.</li>
+<li><strong>Confusable substitutions.</strong> When a drug is missed, was it replaced by a documented look alike or sound alike? Those pairs appear on published confusion lists because clinicians already mix them up, and a recogniser that reproduces the same confusion inherits the risk without any of the safeguards built around humans.</li>
+<li><strong>Word error rate.</strong> Reported only as a foil, so the gap is visible.</li>
+</ul>
+
+<p>Severity is explicit, not decorative. Drug, dosage and member ID are <code>critical</code>. Codes and dates are <code>high</code>. Phone and clinician are <code>medium</code>. Only critical spans decide call success, because a mangled surname and a wrong dose are not the same kind of wrong.</p>
+
+<h2>Fairness of the WER baseline</h2>
+
+<p>The argument only works if the WER number is a fair one, so the baseline normalises aggressively <strong>in WER's favour</strong>:</p>
+
+<ul>
+<li>Ordinals fold, so <code>June 22nd</code> equals <code>June 22</code> equals <code>June twenty second</code>.</li>
+<li>Adjacent digits merge, so a spoken member ID (<code>zero four eight two</code>, four tokens) matches <code>0482</code>, one token.</li>
+</ul>
+
+<p>Without that second rule this benchmark reported 41.5% WER instead of 12.3%, an artefact of how the recogniser chose to write numbers down rather than anything it misheard. Quoting the inflated figure would have made the headline gap look three times more dramatic than it is. <strong>If you are going to argue that a metric is misleading, your version of that metric has to be beyond reproach.</strong></p>
+
+<h2>How the ground truth is exact</h2>
+
+<p>Every utterance is generated from a template with its critical spans already marked:</p>
+
+<pre><code>"my prescription for {drug:drug} {dose:dosage} ran out on {date:date}"</code></pre>
+
+<p>So the annotation is exact by construction. Hand labelling entity spans in real transcripts is the slow, error prone part of building an eval like this, and it is why most teams never build one.</p>
+
+<p>Four call types ship by default: <code>pharmacy_refill</code>, <code>clinical_intake</code>, <code>payer_verification</code> and <code>billing_followup</code>.</p>
+
+<p>Matching is normalised per entity type and does not depend on position. A recogniser that puts the right member ID in the wrong place has still captured it. Drug names are compared on letters only and deliberately <strong>not</strong> collapsed phonetically, because two drugs that sound alike are exactly the pair we need to tell apart, and a phonetic key would score the dangerous confusion as correct.</p>
+
+<h2>Scoring is free and separable</h2>
+
+<p><code>clinbench report</code> recomputes word errors and entity hits from the stored transcripts rather than trusting numbers written at run time. A fix to a normaliser costs nothing to reevaluate, and a stale results file cannot keep reporting a bug that has since been fixed. Both of those happened while building this, which is why it works that way.</p>
+
+<p>Spend control matters too, because a benchmark that can surprise you with a bill does not get run twice. <code>--dry-run</code> prints the plan and the cost estimate and sends nothing. <code>--max-cost</code> is a hard guard: if the estimate exceeds it, the run refuses to start before a single request goes out.</p>
+
+<h2>Honesty about the corpus</h2>
+
+<p>The bundled audio is <strong>TTS</strong>, produced by your OS speech engine. It is real, recognisable speech with exact ground truth and it costs nothing, but it is cleaner than a real caller. No disfluency, no room, no emotion, no overlapping talk, and recognisers have seen these voice families.</p>
+
+<p><strong>Absolute numbers from it are a ceiling, not a measurement of your production accuracy.</strong> What transfers is the shape: which entity types fail, which substitutions occur, and how far call success sits from WER. To quote a number publicly, point it at real recorded audio with real transcripts.</p>
+
+<p>Do not build eval sets from recordings of real patients. Consent to a service call is not consent to be a benchmark.</p>
+
+<h2>Run it yourself</h2>
+
+<pre><code>pip install -e .
+clinbench demo          # end to end, offline, no keys, no spend</code></pre>
+
+<p>Providers are <code>mock</code> (free, for CI), <code>whisper_local</code> (free), <code>deepgram</code> (defaults to <code>nova-2-medical</code>), <code>assemblyai</code> and <code>openai</code>. A missing key is recorded on the result rather than raised, so one unavailable provider does not abort a run.</p>
+
+<p>Full code and usage: <a href="https://github.com/shivaay790/clinical-entity-asr-eval">clinical-entity-asr-eval</a>. The companion benchmark, <a href="https://github.com/shivaay790/telephony-asr-bench">telephony-asr-bench</a>, asks the other half of the question: what the channel does to accuracy, rather than what the vocabulary does.</p>
+
+</article>
+
+<footer>
+<p>Shivaay Dhondiyal builds open source evaluation tooling for speech and LLM systems. Previously STT and TTS voice agent workflows and call analytics at 1M+ calls a month, and first author on FlowFake, ICML 2026 ML for Audio workshop.</p>
+<p><a href="https://github.com/shivaay790">GitHub</a>, <a href="https://www.linkedin.com/in/shivaay-dhondiyal/">LinkedIn</a>, <a href="../">more writing</a></p>
+</footer>
+
+</div>
+</body>
+</html>

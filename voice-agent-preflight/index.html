@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A five minute desk check before you ship a voice agent | Shivaay Dhondiyal</title>
+<meta name="description" content="A preflight check for voice agent deployments where every threshold traces back to a measured benchmark rather than a vendor claim.">
+<link rel="canonical" href="https://shivaay790.github.io/writing/voice-agent-preflight/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A five minute desk check before you ship a voice agent">
+<meta property="og:description" content="Every threshold traces back to a measured benchmark rather than a vendor claim or a rule of thumb.">
+<meta property="og:url" content="https://shivaay790.github.io/writing/voice-agent-preflight/">
+<meta property="og:site_name" content="Shivaay Dhondiyal">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav><a href="../">Shivaay Dhondiyal</a></nav>
+
+<article>
+
+<h1>A five minute desk check before you ship a voice agent</h1>
+
+<p class="dek">Every threshold in it traces back to a measured benchmark rather than a vendor claim or a rule of thumb.</p>
+
+<p class="meta">Shivaay Dhondiyal, <time datetime="2026-09">September 2026</time>. Code: <a href="https://github.com/shivaay790/voice-agent-preflight">voice-agent-preflight</a></p>
+
+<p class="lede"><strong>Five minutes and a text file tells you whether a voice agent deployment is going to embarrass you in week one.</strong></p>
+
+<p>If you build voice agents for clients, you deploy the same stack into a dental front office, then a freight dispatcher, then a call centre running Asterisk. The stack does not change. The room, the phone line, the callers and the words that matter all do, and that is what decides whether the deployment goes well.</p>
+
+<p>This is a desk check for that. No measurement equipment, no audio files, no dependencies.</p>
+
+<h2>What it produces</h2>
+
+<pre><code># Preflight: Restaurant group, phone orders
+
+**DO NOT SHIP**  3 blocking issue(s). Each one will produce failures the
+client will notice in week one.
+
+## BLOCKING
+
+### A 350ms endpointer will cut off most mid turn pauses
+
+Estimated 100% of natural pauses read as the end of the turn. Latency tracks
+this setting almost one for one, so a number this low is what makes a demo feel
+responsive, and the demo is exactly where nobody pauses to think. This client's
+calls involve reading out codes or numbers, which is precisely when callers
+pause.
+
+**What to do:** Raise to at least 700ms before going live, accepting about
+300ms more perceived latency. Then measure rather than guess, because the right
+value depends on your callers.</code></pre>
+
+<p>Every finding carries an action, and a test enforces that. A finding without a fix is an observation, and observations do not help anyone decide whether to ship.</p>
+
+<h2>The profile</h2>
+
+<p>It is written in terms an implementer already knows. Nobody deploying into a dental practice knows the reverberation time of the front office, but everybody knows it is a room with a hard floor and a normal phone line.</p>
+
+<pre><code>{
+  "client": "Dental practice, single site",
+  "industry": "dental",
+  "room_type": "reception_desk",
+  "telephony": "pstn_g711",
+  "noise": "office_hum",
+  "hangover_ms": 400,
+  "critical_content": ["names", "dates_times", "phone_numbers", "medical_terms"],
+  "non_native_share": 0.2,
+  "mid_call_language_switch": false,
+  "call_minutes": 2.5
+}</code></pre>
+
+<p><code>preflight options</code> lists every accepted value. Eight room types from <code>handset</code> to <code>warehouse</code>, five telephony configurations including the G.711 default that Asterisk and FreeSWITCH ship with, six noise environments and seven kinds of critical content. Four worked examples are included: <code>dental_practice</code>, <code>restaurant</code>, <code>freight_dispatch</code> and <code>call_centre_asterisk</code>.</p>
+
+<h2>Where the numbers come from</h2>
+
+<p>Every threshold traces to a measurement rather than a vendor claim or a rule of thumb:</p>
+
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col">Evidence</th></tr></thead>
+<tbody>
+<tr><td>Room acoustics</td><td><a href="../far-field-asr-eval/">far-field-asr-eval</a>. A vehicle at 0.8 m and a warehouse at 3 m had the same direct to reverberant ratio and 5% against 81% word error rate. RT60 was 0.15 s against 4.83 s</td></tr>
+<tr><td>Telephony channel</td><td><a href="https://github.com/shivaay790/telephony-asr-bench">telephony-asr-bench</a>. Band limiting to 8 kHz cost nothing measurable. Noise at 5 dB SNR cost roughly 7x</td></tr>
+<tr><td>Endpointing</td><td><a href="https://github.com/shivaay790/endpointing-eval">endpointing-eval</a>. 100% of mid turn pauses misread at 200 to 400 ms, 14% at 900 ms</td></tr>
+<tr><td>Critical content</td><td><a href="../clinical-entity-asr-eval/">clinical-entity-asr-eval</a>. 12.3% word error rate alongside 87.5% call success. Drug names weakest at 75%</td></tr>
+<tr><td>Language switching</td><td><a href="https://github.com/shivaay790/codeswitch-voice-eval">codeswitch-voice-eval</a>. Auto detection lost 75% of the opening, forcing the language lost 100% of the second half</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The room RT60 values are the same ones measured in the far field repo, and a test asserts they stay in agreement. If the benchmarks are ever corrected, this stops matching and the test fails.</p>
+
+<h2>Three things it will tell you that are not obvious</h2>
+
+<p><strong>A cramped van is an easy acoustic environment and a warehouse is a brutal one</strong>, even though a direct to reverberant measurement calls them identical. Reverberation <em>time</em> is what predicts accuracy, not the ratio.</p>
+
+<p><strong>The codec is almost never your problem.</strong> Band limiting to a telephone line cost nothing measurable. Noise did. Teams routinely spend a sprint on audio quality and move nothing.</p>
+
+<p><strong>The endpointer setting that makes a demo feel fast is the one that talks over people.</strong> At 350 ms essentially every natural mid turn pause reads as the end of the turn, and demos are exactly where nobody pauses to think.</p>
+
+<h2>What this is not</h2>
+
+<p><strong>It is not a measurement of your agent.</strong> It is a desk check built from measurements of <em>other</em> systems in comparable conditions. It tells you where to look and what to test, and it is worth what a checklist is worth, which is quite a lot before a deployment and nothing at all afterwards.</p>
+
+<p>The cut rate estimate in particular is interpolated between measured points on a small set, using pauses of 0.45 to 0.9 seconds. Your callers pause differently.</p>
+
+<p><strong>Measure on real calls from the actual client before going live.</strong> The companion repos do that, and this tells you which of them to reach for.</p>
+
+<h2>Run it yourself</h2>
+
+<pre><code>pip install -e .          # no dependencies at all
+preflight example --name restaurant --save client.json
+preflight check --profile client.json</code></pre>
+
+<p><code>preflight check</code> exits non zero when the verdict is DO NOT SHIP, so it drops into CI or a deployment script without ceremony.</p>
+
+<p>Full code and usage: <a href="https://github.com/shivaay790/voice-agent-preflight">voice-agent-preflight</a>.</p>
+
+</article>
+
+<footer>
+<p>Shivaay Dhondiyal builds open source evaluation tooling for speech and LLM systems. Previously STT and TTS voice agent workflows and call analytics at 1M+ calls a month, and first author on FlowFake, ICML 2026 ML for Audio workshop.</p>
+<p><a href="https://github.com/shivaay790">GitHub</a>, <a href="https://www.linkedin.com/in/shivaay-dhondiyal/">LinkedIn</a>, <a href="../">more writing</a></p>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two rooms with the same DRR gave 5% and 81% word error rate | Shivaay Dhondiyal</title>
+<meta name="description" content="Far field speech recognition fails in ways direct to reverberant ratio does not predict. Reverberation time does, and turning up the gain fixes neither.">
+<link rel="canonical" href="https://shivaay790.github.io/writing/far-field-asr-eval/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Two rooms with the same DRR gave 5% and 81% word error rate">
+<meta property="og:description" content="Reverberation time separates environments that direct to reverberant ratio calls identical. Amplification fixes neither.">
+<meta property="og:url" content="https://shivaay790.github.io/writing/far-field-asr-eval/">
+<meta property="og:site_name" content="Shivaay Dhondiyal">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav><a href="../">Shivaay Dhondiyal</a></nav>
+
+<article>
+
+<h1>Two rooms with the same DRR gave 5% and 81% word error rate</h1>
+
+<p class="dek">Far field speech recognition fails in ways direct to reverberant ratio does not predict. Reverberation time does, and turning up the gain fixes neither.</p>
+
+<p class="meta">Shivaay Dhondiyal, <time datetime="2026-09">September 2026</time>. Code: <a href="https://github.com/shivaay790/far-field-asr-eval">far-field-asr-eval</a></p>
+
+<p class="lede">Speech recognition is benchmarked close to the microphone. Drive-thrus, restaurant counters, service vans and warehouses are not, and the way they fail is not the way people assume.</p>
+
+<h2>The result</h2>
+
+<p><code>whisper base.en</code>, 6 utterances, 6 placements, 108 measurements, on a laptop, $0.00. <strong>Every clip is peak normalised</strong>, so all rows sit at the same level.</p>
+
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Placement</th><th scope="col">Distance</th><th scope="col">RT60</th><th scope="col">DRR</th><th scope="col">WER % (95% CI)</th></tr></thead>
+<tbody>
+<tr><td>Handset</td><td>0.1 m</td><td>0.17 s</td><td>+13.7 dB</td><td><strong>5.3</strong> (0.0 to 11.5)</td></tr>
+<tr><td>Service van</td><td>0.8 m</td><td>0.15 s</td><td>-9.5 dB</td><td><strong>5.3</strong> (0.0 to 11.5)</td></tr>
+<tr><td>Restaurant counter</td><td>1.0 m</td><td>0.86 s</td><td>-9.4 dB</td><td>14.0 (6.9 to 21.3)</td></tr>
+<tr><td>Drive-thru lane</td><td>1.5 m</td><td>1.76 s</td><td>-10.4 dB</td><td>26.3 (7.0 to 46.7)</td></tr>
+<tr><td>Restaurant counter</td><td>2.0 m</td><td>0.86 s</td><td>-14.9 dB</td><td>38.6 (22.2 to 54.2)</td></tr>
+<tr><td>Warehouse</td><td>3.0 m</td><td>4.83 s</td><td>-9.0 dB</td><td><strong>80.7</strong> (71.0 to 90.9)</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><strong>Two things fall out of this, and the second one surprised me.</strong></p>
+
+<p><strong>Gain is not the fix.</strong> Every clip is at the same level, so nothing here is a volume problem. Moving a talker away lowers the direct sound by the inverse square law while the reverberant field stays roughly constant across the room, so distance changes the <em>ratio</em>, not the level. Amplification raises both equally and moves none of these numbers.</p>
+
+<p><strong>And the ratio alone does not predict the answer.</strong> Look at the van and the warehouse: <strong>DRR of -9.5 and -9.0 dB, essentially identical, and 5.3% against 80.7% word error rate.</strong> What separates them is RT60, 0.15 s against 4.83 s. It is not how much reverberant energy arrives, it is how long it keeps arriving. A strong early reflection lands inside the same phoneme and does almost no damage. A long tail smears each phoneme across the ones that follow.</p>
+
+<p>The practical version: <strong>a cramped van is an easy acoustic environment and a warehouse is a brutal one, even though a DRR measurement says they are the same.</strong> Report RT60 and DRR together or you will draw the wrong conclusion.</p>
+
+<h3>Environment noise</h3>
+
+<p>At 10 dB SNR, on top of the room:</p>
+
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Noise</th><th scope="col">WER %</th></tr></thead>
+<tbody>
+<tr><td>Engine idle</td><td>33.3</td></tr>
+<tr><td><strong>Babble</strong></td><td><strong>85.1</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Babble is 2.5 times worse than engine noise at the <em>same</em> SNR, and it is worse for a structural reason. Voice activity detection, endpointing and the recogniser all treat it as speech, so there is no stage in the pipeline where it can be rejected. An SNR figure that does not say what the noise <em>was</em> is not telling you much.</p>
+
+<h2>How the acoustics are built</h2>
+
+<p>Impulse responses come from the image source method for a shoebox room. Each virtual source is the talker mirrored across the walls, arriving with a delay set by path length and an amplitude reduced by one reflection coefficient per bounce.</p>
+
+<p>Three details decide whether the numbers mean anything, and each of them was a bug here first:</p>
+
+<ul>
+<li><strong>Fractional delays.</strong> Reflection arrivals are not whole numbers of samples. Rounding them makes hundreds of reflections land in the same bin and add coherently, so the tail comes out far too strong. Each arrival is interpolated with a Hann windowed sinc, the Peterson correction.</li>
+<li><strong>Kernel clipping at the array edge.</strong> A talker at 0.1 m has their direct sound arrive at sample 4. An earlier version skipped any arrival within 8 samples of the start, discarding the loudest thing in the response, and the handset scored <em>worse</em> than a 2 m counter. The physics inverted, silently.</li>
+<li><strong>Geometry that matches its label.</strong> Mouth and microphone sit at different heights, so the horizontal offset is not the distance. Leaving a 0.4 m height difference turned a nominal 0.1 m handset into a real 0.41 m. <code>Placement.actual_distance()</code> exists so this stays checkable, and a test asserts every shipped placement is within 2 cm of its label.</li>
+</ul>
+
+<p><strong>Validation:</strong> doubling distance in a fixed room drops measured DRR by 6.2 and 5.5 dB, against a theoretical 6.0. The absolute DRR sits below the diffuse field prediction by a roughly constant offset, which is expected, because Sabine's formula assumes a perfectly diffuse field and ignores the strong early reflections a real geometry produces. <strong>The slope is what ranks conditions, and the slope is right.</strong></p>
+
+<h2>Measuring SNR against speech, not silence</h2>
+
+<p>SNR is measured against <strong>speech active frames</strong>, thresholded 30 dB below the loudest frame rather than by a fixed percentile. A percentile assumes you already know what fraction of the clip is speech. A recording that is three quarters silence then drags room tone into the average and makes every SNR label wrong in the same direction.</p>
+
+<h2>Honesty about the method</h2>
+
+<p><strong>The audio is TTS and the rooms are simulated.</strong> A shoebox with uniform absorption is not a real drive-thru. No canopy, no passing traffic, no vehicle body between talker and microphone, no directional microphone. Absolute numbers are optimistic.</p>
+
+<p>What transfers is the ordering and the mechanism: that reverberation time separates environments DRR says are identical, and that babble is far worse than steady noise at matched SNR. To publish a number, run it on real recordings from the real environment.</p>
+
+<p>Do not build eval sets from recordings of real customers. Consent to a service call is not consent to be a benchmark.</p>
+
+<h2>Run it yourself</h2>
+
+<pre><code>pip install -e ".[asr]"
+ffbench rooms       # the built-in placements and their acoustics
+ffbench demo        # build, run, report</code></pre>
+
+<p>Everything runs locally, with no API keys and no spend. Noise types are <code>engine</code>, <code>kitchen</code>, <code>road</code>, <code>babble</code> and <code>hvac</code>, and you can define your own rooms:</p>
+
+<pre><code>from ffbench.room import Room, Placement, direct_to_reverberant_ratio
+
+lane = Room(length=12, width=8, height=4, absorption=0.10)
+p = Placement("my_lane", lane, distance_m=1.2)
+print(lane.rt60, lane.critical_distance, direct_to_reverberant_ratio(p.build_rir()))</code></pre>
+
+<p>Full code and usage: <a href="https://github.com/shivaay790/far-field-asr-eval">far-field-asr-eval</a>. Companion benchmarks take the other variables one at a time: <a href="https://github.com/shivaay790/telephony-asr-bench">telephony-asr-bench</a> for the channel, <a href="https://github.com/shivaay790/clinical-entity-asr-eval">clinical-entity-asr-eval</a> for the vocabulary, and <a href="https://github.com/shivaay790/codeswitch-voice-eval">codeswitch-voice-eval</a> for the language.</p>
+
+</article>
+
+<footer>
+<p>Shivaay Dhondiyal builds open source evaluation tooling for speech and LLM systems. Previously STT and TTS voice agent workflows and call analytics at 1M+ calls a month, and first author on FlowFake, ICML 2026 ML for Audio workshop.</p>
+<p><a href="https://github.com/shivaay790">GitHub</a>, <a href="https://www.linkedin.com/in/shivaay-dhondiyal/">LinkedIn</a>, <a href="../">more writing</a></p>
+</footer>
+
+</div>
+</body>
+</html>

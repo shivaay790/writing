@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>I expected long calls to decode worse. On clean audio they don't. | Shivaay Dhondiyal</title>
-<meta name="description" content="A null result on long form ASR drift, and the control arm that turned a reported 80% looping rate into 0.0%.">
+<meta name="description" content="A null result on long form ASR drift out to twelve minutes, and the two measurement bugs the control arm caught on the way.">
 <link rel="canonical" href="https://shivaay790.github.io/writing/longform-drift-eval/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="article">
 <meta property="og:title" content="I expected long calls to decode worse. On clean audio they don't.">
-<meta property="og:description" content="A null result on long form ASR drift, and the control arm that turned a reported 80% looping rate into 0.0%.">
+<meta property="og:description" content="A null result on long form ASR drift out to twelve minutes, and the two measurement bugs the control arm caught on the way.">
 <meta property="og:url" content="https://shivaay790.github.io/writing/longform-drift-eval/">
 <meta property="og:site_name" content="Shivaay Dhondiyal">
 <meta name="twitter:card" content="summary">
@@ -24,17 +24,17 @@
 
 <h1>I expected long calls to decode worse. On clean audio they don't.</h1>
 
-<p class="dek">A null result, and the control arm that turned a reported 80% looping rate into 0.0%.</p>
+<p class="dek">A null result for <code>whisper base.en</code> out to twelve minutes, and the two measurement bugs the control arm caught on the way.</p>
 
-<p class="meta">Shivaay Dhondiyal, <time datetime="2026-09">September 2026</time>. Code: <a href="https://github.com/shivaay790/longform-drift-eval">longform-drift-eval</a></p>
+<p class="meta">Shivaay Dhondiyal, <time datetime="2026-09">September 2026</time>, updated <time datetime="2026-12">December 2026</time>. Code: <a href="https://github.com/shivaay790/longform-drift-eval">longform-drift-eval</a></p>
 
-<p class="lede"><strong>I built this expecting to find that long calls decode worse. On clean audio, they don't.</strong></p>
+<p class="lede"><strong>I built this expecting to find that long calls decode worse. Out to twelve minutes of clean audio, <code>whisper base.en</code> doesn't.</strong></p>
 
-<p>That is the result, and it is worth more than the finding I was hoping for. If your forty minute calls degrade, it is not because long form decoding inherently drifts. It is something about your audio, and this tells you where to look instead.</p>
+<p>That is the result, and it is worth more than the finding I was hoping for. Twelve minutes is as far as this went: the calls here run 1, 3, 6 and 12 minutes, so nothing below is evidence about a forty minute call. What it does say is that if your calls degrade at this length and on audio this clean, long form decoding is the less likely culprit, and you have a harness that can rule it in or out.</p>
 
 <h2>The result</h2>
 
-<p><code>whisper base.en</code>, 22 minutes of assembled survey audio, on a laptop, $0.00. Recall is the share of each utterance's words that survive into the transcript.</p>
+<p><code>whisper base.en</code>, 22 minutes of assembled survey audio, on a laptop, $0.00. Recall is the share of each utterance's words that survive into the transcript, scored only against what the recogniser produced within 1.5 s of when that utterance was actually spoken. Utterance count per cell in brackets.</p>
 
 <p><strong>One pass over the whole call</strong></p>
 
@@ -42,10 +42,10 @@
 <table>
 <thead><tr><th scope="col">Call length</th><th scope="col">First quarter</th><th scope="col">Second</th><th scope="col">Third</th><th scope="col">Final quarter</th></tr></thead>
 <tbody>
-<tr><td>1 min</td><td>95.2</td><td>97.4</td><td>94.4</td><td>100.0</td></tr>
-<tr><td>3 min</td><td>98.3</td><td>97.3</td><td>95.1</td><td>99.3</td></tr>
-<tr><td>6 min</td><td>98.3</td><td>97.8</td><td>97.7</td><td>98.6</td></tr>
-<tr><td>12 min</td><td>98.2</td><td>98.1</td><td>98.5</td><td>97.9</td></tr>
+<tr><td>1 min</td><td>95.2 (3)</td><td>97.4 (3)</td><td>94.4 (4)</td><td>100.0 (3)</td></tr>
+<tr><td>3 min</td><td>98.3 (10)</td><td>97.3 (10)</td><td>95.1 (9)</td><td>97.9 (10)</td></tr>
+<tr><td>6 min</td><td>97.3 (19)</td><td>96.3 (19)</td><td>97.2 (20)</td><td>97.7 (19)</td></tr>
+<tr><td>12 min</td><td>97.1 (39)</td><td>96.8 (39)</td><td>97.5 (39)</td><td>96.5 (38)</td></tr>
 </tbody>
 </table>
 </div>
@@ -56,14 +56,42 @@
 <table>
 <thead><tr><th scope="col">Call length</th><th scope="col">First quarter</th><th scope="col">Second</th><th scope="col">Third</th><th scope="col">Final quarter</th></tr></thead>
 <tbody>
-<tr><td>12 min</td><td>98.1</td><td>97.7</td><td>98.1</td><td>98.7</td></tr>
+<tr><td>1 min</td><td>95.2 (3)</td><td>97.4 (3)</td><td>94.4 (4)</td><td>100.0 (3)</td></tr>
+<tr><td>3 min</td><td>96.9 (10)</td><td>99.3 (10)</td><td>95.1 (9)</td><td>97.9 (10)</td></tr>
+<tr><td>6 min</td><td>96.5 (19)</td><td>97.4 (19)</td><td>97.5 (20)</td><td>97.7 (19)</td></tr>
+<tr><td>12 min</td><td>97.1 (39)</td><td>97.1 (39)</td><td>97.7 (39)</td><td>96.7 (38)</td></tr>
 </tbody>
 </table>
 </div>
 
-<p><strong>Flat.</strong> No decline with call length, no decline with position inside the call, and the one pass run matches the control to within a point. I also repeated the twelve minute call with three second think time gaps, since long stretches of non speech are the documented trigger for long form decoders losing the thread. That was the run most likely to break it, and it changed nothing: 98.0 / 97.6 / 98.3 / 98.3.</p>
+<p><strong>Flat.</strong> No decline with call length, no decline with position inside the call, and at twelve minutes the one pass run tracks the control to within 0.3 points in every quarter. Nothing was dropped: transcripts run 99.4% to 100.8% of the reference word count, so there is no truncation hiding under the average. Excess repetition sits between -1.6% and +0.2%, so nothing looped either.</p>
 
-<p><strong>So the null result is the deliverable.</strong> Long form decoding on clean, well segmented speech is not where the problem lives. On a real survey line, if minute thirty is worse than minute one, the cause is in the audio or the segmentation, and you now have a harness that separates those from the decoder.</p>
+<p>Read the 1 minute row with its brackets in mind. Three or four utterances per quarter is not a measurement, and that 100.0 is three utterances in a row coming back clean.</p>
+
+<p>I also repeated the twelve minute call with three second think time gaps, since long stretches of non speech are the condition most often blamed for long form decoders losing the thread, in <a href="https://github.com/openai/whisper/discussions/679">whisper's own discussion of hallucination on silence</a> and in the repeated text reports against <a href="https://github.com/SYSTRAN/faster-whisper/issues/478">faster-whisper</a>. That was the run most likely to break it, and it changed nothing: 97.1 / 95.9 / 97.1 / 97.1.</p>
+
+<p><strong>So the null result is the deliverable.</strong> For this model, at these settings, out to twelve minutes of clean well segmented speech, long form decoding is not where the problem lives. On a real survey line, if minute thirty is worse than minute one, this says the decoder is the less likely explanation and the audio or the segmentation is the place to look first, and it gives you a harness that can tell those apart on your own recordings rather than on mine.</p>
+
+<h2>The two settings that could have faked this</h2>
+
+<p>A null result is only worth as much as the things you tried to break it with. Two decoder settings could each have produced a flat line for reasons that have nothing to do with the question, so both were run deliberately, at twelve minutes, one pass.</p>
+
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">12 min run</th><th scope="col">First quarter</th><th scope="col">Second</th><th scope="col">Third</th><th scope="col">Final quarter</th></tr></thead>
+<tbody>
+<tr><td><strong>default</strong> (conditioning on, fallback on)</td><td>97.1</td><td>96.8</td><td>97.5</td><td>96.5</td></tr>
+<tr><td>conditioning <strong>off</strong></td><td>96.6</td><td>95.7</td><td>96.5</td><td>95.8</td></tr>
+<tr><td>temperature fallback <strong>off</strong></td><td>97.1</td><td>96.8</td><td>97.5</td><td>96.5</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><strong><code>condition_on_previous_text</code> is the mechanism long form drift runs through.</strong> It is how the decoder carries state from one thirty second window to the next, so turning it off removes the thing under test. A flat line with conditioning off would say only that independent thirty second windows do not drift, which was never in doubt. It is on by default for that reason. Turning it off is slightly <em>worse</em>, by about 0.7 points, and still flat: conditioning is helping a little and is not the source of any decay.</p>
+
+<p><strong>Temperature fallback is whisper's own anti loop machinery.</strong> A segment with a bad compression ratio or a low average log probability gets re-decoded at a higher temperature, so a clean result with it on is partly a result about the retry rather than about the decoder. Disabling it changes the reported numbers not at all, identical to a decimal place in all four quarters. The fallback never fired. Nothing here is being rescued by it.</p>
+
+<p>Every one of these settings, with the backend and its version, is written into <code>results.json</code> beside the numbers it produced.</p>
 
 <h2>Why the control is the whole design</h2>
 
@@ -76,19 +104,51 @@
 
 <p>Without the control, a decline late in a call could be a long form effect, or it could be that harder sentences happened to land late. The pool is also cycled with a rotating offset per call, so the same sentence appears at different positions in different calls. Both mechanisms exist to stop content masquerading as position.</p>
 
-<h2>The metric that had to be fixed</h2>
+<h2>Two metrics that had to be fixed</h2>
+
+<p>Both were the same mistake, and the second was found by taking the first one seriously.</p>
+
+<h3>The looping rate</h3>
 
 <p>The first version reported an <strong>80% looping rate</strong> at twelve minutes and it was nonsense.</p>
 
-<p>This corpus cycles a pool of thirty sentences, so by twelve minutes the <em>reference itself</em> is 70 to 80% repeated 6-grams. Scoring the transcript's repetition on its own measured the corpus, not the recogniser. The tell was that the chunked control reported exactly the same 80%, and the control cannot loop, because each utterance is decoded alone.</p>
+<p>This corpus cycles a pool of thirty sentences, so by twelve minutes the <em>reference itself</em> is 80.6% repeated 6-grams. Scoring the transcript's repetition on its own measured the corpus, not the recogniser. The tell was that the chunked control reported exactly the same figure, and the control cannot loop, because each utterance is decoded alone.</p>
 
-<p>So the reported figure is <strong>excess repetition</strong>: the transcript's repetition minus the reference's own. It now reads <strong>0.0% and -0.7%</strong> where the raw figure reads 70%. Near zero means the model is tracking the audio. A large positive value means it is stuck.</p>
+<p>So the reported figure is <strong>excess repetition</strong>: the transcript's repetition minus the reference's own. At twelve minutes it reads <strong>-0.7%</strong> one pass and <strong>0.0%</strong> chunked, where the raw transcript repetition reads 79.9%. Near zero means the model is tracking the audio. A large positive value means it is stuck.</p>
+
+<h3>The recall figure, which had the same bug</h3>
+
+<p>Fixing the looping metric raises an obvious question about the other one, and the answer was that recall had the identical flaw.</p>
+
+<p>Recall was scored by searching the <strong>whole transcript</strong> for each utterance independently. On a corpus that cycles thirty sentences, a sentence spoken at minute eleven also appears at minute one, three and six, so that search finds any copy anywhere, and will happily take the first half of an utterance from one copy and the second half from another. A recogniser that dropped the last five minutes outright would still have scored near the top of the final quarter column, because every sentence in it appears earlier in the call. Position in the call was the one thing the metric could not see, and position in the call was the entire question.</p>
+
+<p>Recall is now scored against only the stretch of transcript within 1.5 s of when the utterance was actually spoken. The corpus knows every utterance's time by construction, so this needs no inference.</p>
+
+<p>Here is what the old figure was worth, by call length:</p>
+
+<div class="table-scroll">
+<table>
+<thead><tr><th scope="col">Call length</th><th scope="col">Repetition in the reference</th><th scope="col">Old figure</th><th scope="col">Anchored figure</th><th scope="col">Inflation</th></tr></thead>
+<tbody>
+<tr><td>1 min</td><td>0.0%</td><td>96.60</td><td>96.60</td><td>+0.00</td></tr>
+<tr><td>3 min</td><td>21.5%</td><td>97.55</td><td>97.18</td><td>+0.37</td></tr>
+<tr><td>6 min</td><td>61.0%</td><td>98.10</td><td>97.13</td><td>+0.97</td></tr>
+<tr><td>12 min</td><td>80.6%</td><td>98.17</td><td>97.00</td><td>+1.17</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><strong>The error is exactly zero where the corpus does not repeat, and grows with how much it does.</strong> That is the signature of a metric reading its corpus instead of its model, and it is visible here only because the corpus repeats by a known amount.</p>
+
+<p><strong>It did not overturn the null result.</strong> Every number came down by about a point and the shape did not change: still flat across position, still flat across call length. That is worth saying plainly, because the interesting part is not that a bug changed the answer, since it didn't, but that until it was fixed this benchmark could not have detected the failure it was built to look for. A clean result from an instrument that cannot register the fault is not evidence.</p>
 
 <p>A metric that cannot distinguish your corpus from your model is not measuring your model.</p>
 
 <h2>Honesty about the method</h2>
 
-<p><strong>This is clean TTS audio, one speaker, well separated utterances.</strong> That is a deliberately easy case, and easy cases are the right place to start when the question is whether the decoder itself drifts. A null result here is informative precisely because nothing else could have caused it.</p>
+<p><strong>This is clean TTS audio, one speaker, well separated utterances.</strong> That is a deliberately easy case, and easy cases are the right place to start when the question is whether the decoder itself drifts. Everything that could blame something other than the decoder has been taken out of the audio, so drift <em>appearing</em> here could only have come from the decoder. That is what makes its absence worth reporting, and it is also the whole of what the absence means.</p>
+
+<p><strong>One call per length, one run each, no seeds averaged.</strong> The brackets in the tables are the utterance counts, and at one minute they are small enough that the row should be read as an illustration rather than a measurement. A decline of a point or two inside a quarter is below what this setup can resolve. A decoder giving up on the back half of a call is far above it, and that is the failure it was built to catch.</p>
 
 <p>It is also why the null result does not generalise to your calls. A real survey has two speakers, crosstalk, a phone channel, background noise and a respondent whose engagement drops after twenty minutes. Any of those could produce drift that this corpus cannot. <strong>Point it at real recordings before concluding anything about your own system.</strong> The repo has the manifest format, and the only annotation needed is where each utterance sits.</p>
 
@@ -99,9 +159,15 @@
 <pre><code>pip install -e ".[asr]"
 ldbench demo
 
-ldbench build --out out/corpus --minutes 1 3 6 12 30
-ldbench build --out out/corpus --minutes 12 --gap 3.0   # think time silence
-ldbench run --manifest out/corpus/manifest.json --model base.en</code></pre>
+ldbench build --out out/corpus --minutes 1 3 6 12
+ldbench build --out out/corpus_gap3s --minutes 12 --gap 3.0   # think time silence
+ldbench run --manifest out/corpus/manifest.json --model base.en
+
+# the arms that try to break the null result
+ldbench run --manifest out/corpus12/manifest.json --no-condition
+ldbench run --manifest out/corpus12/manifest.json --no-temperature-fallback</code></pre>
+
+<p>Those are the four lengths reported above. <code>--minutes</code> takes whatever you ask for, so <code>--minutes 30 40</code> will build longer calls than anything tested here. The numbers on this page stop at twelve because that is what was run.</p>
 
 <p><code>--gap</code> is the one to sweep. A survey respondent thinking about a question leaves two or three seconds of nothing, and a corpus with brisk 0.6 s gaps is the easy case. Everything runs locally, with no API keys and no spend.</p>
 
@@ -110,7 +176,7 @@ ldbench run --manifest out/corpus/manifest.json --model base.en</code></pre>
 </article>
 
 <footer>
-<p>Shivaay Dhondiyal builds open source evaluation tooling for speech and LLM systems. Previously STT and TTS voice agent workflows and call analytics at 1M+ calls a month, and first author on FlowFake, ICML 2026 ML for Audio workshop.</p>
+<p>Shivaay Dhondiyal builds open source evaluation tooling for speech and LLM systems. Previously STT and TTS voice agent workflows and call analytics at 1M+ calls a month, and co-first author on FlowFake, ICML 2026 ML for Audio workshop.</p>
 <p><a href="https://github.com/shivaay790">GitHub</a>, <a href="https://www.linkedin.com/in/shivaay-dhondiyal/">LinkedIn</a>, <a href="../">more writing</a></p>
 </footer>
 
